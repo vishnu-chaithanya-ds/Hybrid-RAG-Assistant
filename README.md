@@ -1,97 +1,162 @@
-# Hybrid RAG Assistant: Invest Telangana Global Summit 2026
+<div align="center">
 
-A question-answering assistant for the *Invest Telangana Global Summit 2026 Report* (PDF). It answers only from the report and shows the source pages it used.
+# 📊 Hybrid RAG Assistant
 
-Built with Python, LangChain, FAISS, BM25, Google Gemini and Streamlit.
+### Invest Telangana Global Summit 2026
 
-## How it works
+*Ask questions about the official report and get answers grounded in the source, with page references.*
 
-| Stage | Implementation |
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C)
+![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-0467DF)
+![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+
+</div>
+
+---
+
+## ✨ Features
+
+- 📄 **Fixed-size chunking** of the PDF (800 characters, 150 overlap)
+- 🔎 **Hybrid retrieval**: BM25 keyword search plus FAISS semantic search
+- 🤖 **Grounded answers** from Gemini, using only the retrieved report text
+- 📑 **Source pages** shown for every answer
+- 🔐 **Secure by design**: no hard-coded keys, input validation, index integrity checks
+- 🧱 **Modular code** with custom exceptions and unit tests
+
+## 🧠 Architecture
+
+```mermaid
+flowchart LR
+    A[📄 PDF Report] --> B[Fixed Chunking]
+    B --> C[Gemini Embeddings]
+    C --> D[(FAISS Index)]
+    B --> E[(BM25 Chunks JSON)]
+    Q[❓ User Question] --> F{Hybrid Retriever}
+    D --> F
+    E --> F
+    F --> G[Top Chunks]
+    G --> H[Gemini LLM]
+    H --> I[✅ Answer + Sources]
+```
+
+**Why hybrid?** BM25 is strong at exact terms such as names and figures. Vector search is strong at meaning. Combining them (BM25 0.4, FAISS 0.6) beats either one alone.
+
+## 🛠️ Tech stack
+
+| Layer | Tool |
 |---|---|
-| Ingestion | `PyPDFLoader` loads the PDF, then fixed chunking with `CharacterTextSplitter` (800 characters, 150 overlap), Gemini embeddings and a FAISS index. Chunks are also saved as JSON for BM25. |
-| Retrieval | `EnsembleRetriever` combining BM25 keyword search (weight 0.4) and FAISS semantic search (weight 0.6) |
-| Generation | LCEL chain: prompt, then `ChatGoogleGenerativeAI`, then `StrOutputParser` |
-| UI | Streamlit app to build the index, ask questions and view sources |
+| Loading | `PyPDFLoader` |
+| Chunking | `CharacterTextSplitter` |
+| Embeddings | Google Gemini embeddings |
+| Vector store | FAISS |
+| Keyword search | BM25 (`rank-bm25`) |
+| Retriever | LangChain `EnsembleRetriever` |
+| Chain | LCEL: prompt, then `ChatGoogleGenerativeAI`, then `StrOutputParser` |
+| UI | Streamlit |
 
-Why hybrid? BM25 is good at exact terms such as names and figures. Vector search is good at meaning. Combining them gives better results than either alone.
-
-## Project structure
-
-```
-app.py             Streamlit UI
-main.py            Command line (ingest / ask)
-rag/config.py      Settings, API key from environment
-rag/ingestion.py   Load, chunk, embed, index, integrity check
-rag/retrieval.py   Hybrid retriever
-rag/rag_chain.py   Input validation, prompt, chain
-rag/exceptions.py  Custom errors
-tests/             Offline unit tests
-data/              Put the PDF here
-```
-
-## Setup (Windows PowerShell)
-
-1. Get a free Gemini API key: https://aistudio.google.com/apikey
-2. Install dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
-3. Create your `.env` file from the template and add your key:
-   ```
-   copy .env.example .env
-   ```
-   Then edit `.env`:
-   ```
-   GOOGLE_API_KEY=your-real-key
-   LLM_MODEL=gemini-3.5-flash-lite
-   ```
-4. Download the report PDF from https://github.com/list-tuple/Dec2026_Internship and place it in the `data/` folder. If the filename differs, update `pdf_path` in `rag/config.py`.
-5. Build the index:
-   ```
-   python main.py ingest
-   ```
-   (or use the **Build / Rebuild index** button in the app sidebar)
-6. Run the app:
-   ```
-   streamlit run app.py
-   ```
-
-On macOS/Linux use `cp .env.example .env` for step 3.
-
-## Command line
+## 📁 Project structure
 
 ```
-python main.py ask "Which sectors signed MoUs?"
+├── app.py              # Streamlit UI
+├── main.py             # CLI (ingest / ask)
+├── rag/
+│   ├── config.py       # Settings, API key from environment
+│   ├── ingestion.py    # Load, chunk, embed, index, integrity check
+│   ├── retrieval.py    # Hybrid retriever
+│   ├── rag_chain.py    # Validation, prompt, chain
+│   └── exceptions.py   # Custom errors
+├── tests/              # Offline unit tests
+└── data/               # Put the PDF here
 ```
 
-## Example questions
+## 🚀 Quick start
+
+**1. Get a free Gemini key:** https://aistudio.google.com/apikey
+
+**2. Install**
+```bash
+pip install -r requirements.txt
+```
+
+**3. Add your key**
+```bash
+copy .env.example .env      # Windows
+cp .env.example .env        # macOS / Linux
+```
+Edit `.env`:
+```
+GOOGLE_API_KEY=your-real-key
+LLM_MODEL=gemini-3.5-flash-lite
+```
+
+**4. Add the report** from [Dec2026_Internship](https://github.com/list-tuple/Dec2026_Internship) into the `data/` folder.
+
+**5. Build the index**
+```bash
+python main.py ingest
+```
+
+**6. Run the app**
+```bash
+streamlit run app.py
+```
+
+## 💬 Example questions
 
 - What was the total investment announced at the summit?
 - Which sectors attracted the most MoUs?
 - What are the key highlights of the report?
 
-## Security and error handling
-
-- The API key is read from environment variables only. `.env` is git-ignored and never uploaded.
-- Questions have control characters removed and are limited to 500 characters.
-- The prompt tells the model to ignore instructions found inside the context or question.
-- FAISS stores a pickle file, so SHA-256 hashes are saved when the index is built and verified before it is loaded.
-- Source metadata keeps only the file name, not local paths.
-- Custom exceptions show clean messages in the UI while details go to logs. Embedding calls retry with backoff for free-tier rate limits.
-
-## Tests
-
+Command line:
+```bash
+python main.py ask "Which sectors signed MoUs?"
 ```
+
+## 🔐 Security and error handling
+
+| Area | What is done |
+|---|---|
+| Secrets | API key read from environment only; `.env` is git-ignored |
+| Input | Control characters removed, 500-character limit |
+| Prompt injection | Model told to ignore instructions inside context or question |
+| Index safety | SHA-256 hashes checked before loading FAISS pickle |
+| Privacy | Only file names stored, never local paths |
+| Errors | Custom exceptions give clean UI messages; details go to logs |
+| Rate limits | Embedding calls retry with exponential backoff |
+
+## 🧪 Tests
+
+```bash
 pip install -r requirements-dev.txt
 pytest
 ```
 
-## Troubleshooting
+## 🩺 Troubleshooting
 
-- **404 model not found:** model names change. Set `LLM_MODEL` (and, if needed, `EMBEDDING_MODEL`) in `.env` to a current Gemini model.
-- **429 / quota error:** free-tier limit reached. Wait a minute and try again.
-- **Index not found:** run `python main.py ingest` first.
+<details>
+<summary><b>404 model not found</b></summary>
 
-## Author
+Model names change. Set `LLM_MODEL` (and, if needed, `EMBEDDING_MODEL`) in `.env` to a current Gemini model.
+</details>
 
-Vishnu Chaithanya
+<details>
+<summary><b>429 / quota error</b></summary>
+
+Free-tier limit reached. Wait a minute and try again.
+</details>
+
+<details>
+<summary><b>Index not found</b></summary>
+
+Run `python main.py ingest` first, or use the **Build / Rebuild index** button in the app.
+</details>
+
+## 👤 Author
+
+**Vishnu Chaithanya** · [GitHub](https://github.com/vishnu-chaithanya-ds)
+
+---
+
+<div align="center">Built for the Invest Telangana Global Summit 2026 internship project ⭐</div>
